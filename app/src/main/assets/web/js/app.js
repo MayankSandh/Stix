@@ -2,7 +2,7 @@ import { call } from './native.js';
 import { CropTool } from './crop.js';
 import { BrushEditor } from './brush.js';
 import { loadImage, cropImage, makeSticker } from './image.js';
-import { findPictures, clearRoundedCorners } from './detect.js';
+import { findPictures } from './detect.js';
 import { decodeAnimation, releaseAnimation, firstFrameCanvas, contentRect, drawStickerFrame, encodeAnimatedSticker } from './animated.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -631,19 +631,15 @@ function goToBrush() {
 
 /** Finds pictures in a screenshot and lets the user tap one to crop exactly to it. */
 function findImages() {
-  const { rects, background } = findPictures(state.source);
+  const { rects } = findPictures(state.source);
   if (!rects.length) {
     toast('No pictures found here. Crop it by hand instead.', 4000);
     return;
   }
-  const onPick = (rect) => {
+  // Only crops; nothing is erased until you use Magic cut-out or the brushes.
+  const onPick = () => {
     $$('[data-crop-mode]').forEach((b) => b.classList.toggle('active', b.dataset.cropMode === 'free'));
     cropTool.square = false;
-    // In-app images have rounded corners; make those background-coloured corners transparent.
-    if (!state.anim && clearRoundedCorners(state.edited, rect, background)) {
-      state.cropKey = null;
-      cropTool.refresh();
-    }
   };
   if (rects.length === 1) {
     cropTool.onPick = onPick;

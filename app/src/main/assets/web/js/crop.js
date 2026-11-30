@@ -35,12 +35,64 @@ export class CropTool {
   /** @param {HTMLCanvasElement} image may contain transparency (erased areas) */
   setImage(image) {
     this.image = image;
+    this.buildLevels();
     this.reset();
   }
 
   /** Redraw after the image's pixels changed, keeping the crop box and zoom. */
   refresh() {
+    this.buildLevels();
     this.draw();
+  }
+
+  /**
+   * Half, quarter… size copies of the image. Drawing a 2000-px screenshot into a phone-sized
+   * view every frame is what made dragging slow; the smallest copy with enough detail is used.
+   */
+  buildLevels() {
+    this.levels = [this.image];
+    let src = this.image;
+    while (Math.max(src.width, src.height) > 600) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(src.width / 2));
+      c.height = Math.max(1, Math.round(src.height / 2));
+      const cx = c.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(src, 0, 0, c.width, c.height);
+      this.levels.push(c);
+      src = c;
+    }
+    this.hasAlpha = this.checkAlpha();
+  }
+
+  /** Whether any part is see-through (erased); the checkerboard is only drawn then. */
+  checkAlpha() {
+    const probe = document.createElement('canvas');
+    probe.width = Math.min(256, this.image.width);
+    probe.height = Math.max(1, Math.round((this.image.height * probe.width) / this.image.width));
+    const pctx = probe.getContext('2d', { willReadFrequently: true });
+    pctx.drawImage(this.levels[this.levels.length - 1], 0, 0, probe.width, probe.height);
+    const d = pctx.getImageData(0, 0, probe.width, probe.height).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+    return false;
+  }
+
+  /** Smallest copy that still has at least one image pixel per screen pixel. */
+  levelFor(devicePxPerImagePx) {
+    let pick = this.levels[0];
+    for (const level of this.levels) {
+      if (level.width / this.image.width >= devicePxPerImagePx) pick = level;
+    }
+    return pick;
+  }
+
+  /** Draws at most once per screen frame, however many touch events arrive. */
+  requestDraw() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = null;
+      this.draw();
+    });
   }
 
   setSquare(square) {
@@ -157,8 +209,8 @@ export class CropTool {
         ox: from.ox + (target.ox - from.ox) * k,
         oy: from.oy + (target.oy - from.oy) * k,
       };
-      this.draw();
       this.anim = t < 1 ? requestAnimationFrame(step) : null;
+      this.draw();
     };
     this.anim = requestAnimationFrame(step);
   }
@@ -249,12 +301,13 @@ export class CropTool {
     } else if (this.drag && this.drag.id === e.pointerId) {
       this.updateDrag(p);
     }
-    this.draw();
+    this.requestDraw();
   }
 
   onUp(e) {
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.delete(e.pointerId);
+    this.requestDraw(); // final frame in full quality once fingers are lifted
     if (this.pinch && this.pointers.size < 2) {
       this.pinch = null;
       this.drag = null; // a finger may remain; it shouldn't start dragging the box
@@ -286,7 +339,7 @@ export class CropTool {
     const img = this.toImage(p);
     const scale = clamp(this.view.scale * Math.exp(-e.deltaY * 0.0015), this.fitAllScale() * 0.5, this.maxScale());
     this.view = { scale, ox: p.x - img.x * scale, oy: p.y - img.y * scale };
-    this.draw();
+    this.requestDraw();
   }
 
   updatePinch() {
@@ -370,11 +423,16 @@ export class CropTool {
 
     const { width: W, height: H } = this.image;
     const { scale: s, ox, oy } = this.view;
-    ctx.fillStyle = this.checker();
-    ctx.fillRect(ox, oy, W * s, H * s);
+    if (this.hasAlpha) {
+      ctx.fillStyle = this.checker();
+      ctx.fillRect(ox, oy, W * s, H * s);
+    }
+    // Fast smoothing while a finger is down or the view is animating; best quality at rest.
+    const moving = this.pointers.size > 0 || this.animating;
     ctx.imageSmoothingEnabled = s < 2;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.image, ox, oy, W * s, H * s);
+    ctx.imageSmoothingQuality = moving ? 'low' : 'high';
+    const src = this.levelFor(s * this.dpr);
+    ctx.drawImage(src, 0, 0, src.width, src.height, ox, oy, W * s, H * s);
 
     const r = this.rect;
     const L = ox + r.x * s;
