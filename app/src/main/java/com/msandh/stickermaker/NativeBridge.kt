@@ -78,6 +78,36 @@ class NativeBridge(
             DEFERRED
         }
         "takeSharedImage" -> activity.takeSharedImageUrl()
+        "chatsStatus" -> ChatStickers.status(activity)
+        "scanChats" -> {
+            val added = ChatStickers.scan(activity)
+            if (added > 0) BackupManager.get(activity).dataChanged()
+            ChatStickers.status(activity).put("added", added)
+        }
+        "connectChats" -> {
+            main.post { activity.connectChats(requestId) }
+            DEFERRED
+        }
+        "disconnectChats" -> {
+            ChatStickers.disconnect(activity)
+            ChatStickers.status(activity)
+        }
+        "listChats" -> {
+            if (ChatStickers.scan(activity) > 0) BackupManager.get(activity).dataChanged()
+            JSONObject().put("items", ChatStickers.list(activity)).put("status", ChatStickers.status(activity))
+        }
+        "markChatsSeen" -> ChatStickers.markSeen(activity).let { null }
+        "hideChats" -> {
+            ChatStickers.hide(activity, args.stringList("ids").toSet())
+            BackupManager.get(activity).dataChanged()
+            null
+        }
+        "addChats" -> ChatStickers.addToGroups(
+            activity,
+            args.stringList("ids"),
+            args.optString("stillPackId").ifEmpty { null },
+            args.optString("animatedPackId").ifEmpty { null },
+        ).also { BackupManager.get(activity).dataChanged() }
         "takeClipboardLink" -> activity.takeClipboardLink()
         "getSettings" -> JSONObject()
             .put("versionName", BuildConfig.VERSION_NAME)
@@ -158,6 +188,11 @@ class NativeBridge(
         val name = getString("name").trim().take(128)
         require(name.isNotEmpty()) { "Name can't be empty" }
         return name
+    }
+
+    private fun JSONObject.stringList(key: String): List<String> {
+        val array = optJSONArray(key) ?: return emptyList()
+        return List(array.length()) { array.getString(it) }
     }
 
     private fun String.fromDataUrl(): ByteArray = Base64.decode(substringAfter(','), Base64.DEFAULT)

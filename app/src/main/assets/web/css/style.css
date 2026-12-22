@@ -320,3 +320,67 @@ dialog.sheet li { margin-bottom: 10px; }
 .segmented.wide-seg button { flex: 1; padding: 8px 6px; font-size: 14px; }
 .btn.grow { flex: 1; }
 #clip-link { word-break: break-all; }
+
+.icon-btn { position: relative; }
+.count-pill {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.chats-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-content: start;
+  gap: 8px;
+  padding: 12px 12px 120px;
+}
+.chat-tile {
+  position: relative;
+  aspect-ratio: 1;
+  border: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.chat-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.chat-tile.selected { outline: 3px solid var(--accent); background: var(--panel-2); }
+.chat-tile .tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+.chat-tile .tag.gif { left: auto; right: 4px; background: #e9edef; color: #111; }
+.chat-tile .check {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+.chats-intro { padding: 24px 20px; display: flex; flex-direction: column; gap: 10px; }
+.chats-intro .big { font-size: 20px; font-weight: 600; margin: 0; }
+.chats-intro p { margin: 0; }

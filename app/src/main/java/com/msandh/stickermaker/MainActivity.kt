@@ -136,6 +136,35 @@ class MainActivity : ComponentActivity() {
         bridge.ok(requestId, ScreenshotCleaner.status(this))
     }
 
+    private var pendingChatsRequest: String? = null
+
+    private val pickChatsFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val requestId = pendingChatsRequest ?: return@registerForActivityResult
+        pendingChatsRequest = null
+        if (uri == null) return@registerForActivityResult bridge.ok(requestId, JSONObject().put("cancelled", true))
+        bridge.runInBackground {
+            try {
+                ChatStickers.connect(this, uri)
+                val added = ChatStickers.scan(this)
+                if (added > 0) BackupManager.get(this).dataChanged()
+                bridge.ok(requestId, ChatStickers.status(this).put("added", added))
+            } catch (e: Exception) {
+                bridge.fail(requestId, e)
+            }
+        }
+    }
+
+    /** Asks for read access to WhatsApp's received-stickers folder (picker opens there). */
+    fun connectChats(requestId: String) {
+        pendingChatsRequest = requestId
+        try {
+            pickChatsFolder.launch(ChatStickers.initialFolderUri())
+        } catch (e: ActivityNotFoundException) {
+            pendingChatsRequest = null
+            bridge.fail(requestId, IllegalStateException("This phone has no folder picker."))
+        }
+    }
+
     private val allowInstalls = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         val requestId = pendingInstallRequest ?: return@registerForActivityResult
         if (packageManager.canRequestPackageInstalls()) {
@@ -202,6 +231,7 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/packs/", WebViewAssetLoader.InternalStoragePathHandler(this, repo.packsDir))
             .addPathHandler("/shared/", WebViewAssetLoader.InternalStoragePathHandler(this, sharedDir))
+            .addPathHandler("/chats/", WebViewAssetLoader.InternalStoragePathHandler(this, ChatStickers.dir(this)))
             .build()
 
         webView.settings.apply {

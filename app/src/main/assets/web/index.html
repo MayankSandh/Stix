@@ -12,6 +12,7 @@
   <section id="home" class="view">
     <header class="topbar">
       <h1>Stix</h1>
+      <button class="icon-btn" id="chats-btn" aria-label="Stickers from chats">💬<span class="count-pill" id="chats-count" hidden></span></button>
       <button class="icon-btn" id="link-btn" aria-label="Make a sticker from a link">🔗</button>
       <button class="icon-btn" id="settings-btn" aria-label="Settings">⚙</button>
     </header>
@@ -34,6 +35,32 @@
       <button class="btn primary fab" id="new-sticker-btn">+ New sticker</button>
     </div>
     <input type="file" id="file-input" accept="image/*,video/*" hidden>
+  </section>
+
+  <!-- Stickers received in WhatsApp -->
+  <section id="chats" class="view" hidden>
+    <header class="topbar">
+      <button class="btn text" id="chats-back">‹ Back</button>
+      <h2>From chats</h2>
+      <button class="btn text" id="chats-select-all" hidden>Select all</button>
+    </header>
+    <div id="chats-connect" class="chats-intro" hidden>
+      <p class="big">Keep stickers your friends send</p>
+      <p>Stix reads WhatsApp's folder of received stickers, keeps the newest 100 safe (and in your backup), and lets you add any of them to your groups in original quality.</p>
+      <p class="hint left">Android opens the <b>WhatsApp Stickers</b> folder. Tap <b>Use this folder</b>, then <b>Allow</b>. Stix only reads it.</p>
+      <button class="btn primary wide" id="chats-connect-btn">Connect WhatsApp stickers</button>
+    </div>
+    <main id="chats-grid" class="chats-grid"></main>
+    <div id="chats-empty" class="chats-intro" hidden>
+      <p class="big">Nothing new here</p>
+      <p>Stickers friends send you in WhatsApp show up here. Ones already in your groups are left out.</p>
+      <button class="btn text" id="chats-change-folder">Picked the wrong folder? Change it</button>
+    </div>
+    <div id="chats-bar" class="fab-row" hidden>
+      <button class="btn text" id="chats-hide">Hide</button>
+      <button class="btn secondary" id="chats-edit" hidden>Edit first</button>
+      <button class="btn primary fab" id="chats-add">Add to group</button>
+    </div>
   </section>
 
   <!-- Editor -->
@@ -191,6 +218,12 @@
       <button class="btn secondary wide" id="shots-grant" hidden>Allow without asking (one time)</button>
     </section>
     <section class="settings-section">
+      <h4>Stickers from chats</h4>
+      <p class="hint left" id="chats-status"></p>
+      <button class="btn secondary wide" id="chats-reconnect">Connect WhatsApp stickers…</button>
+      <button class="btn text" id="chats-disconnect" hidden>Stop reading WhatsApp's folder</button>
+    </section>
+    <section class="settings-section">
       <h4>Updates</h4>
       <p class="hint left" id="version-text"></p>
       <button class="btn secondary wide" id="update-check">Check for updates</button>
@@ -210,6 +243,19 @@
       <button class="btn primary wide" id="shots-setup">Set up (one time)</button>
       <button class="btn secondary wide" id="shots-ask">Ask me each time instead</button>
       <button class="btn text" id="shots-keep">Keep my screenshots</button>
+    </div>
+  </dialog>
+
+  <!-- Add stickers from chats to groups -->
+  <dialog id="chats-add-dialog" class="sheet">
+    <h3 id="chats-add-title"></h3>
+    <label class="field" id="chats-still-row"><span>Still</span><select id="chats-still-select"></select></label>
+    <label class="field" id="chats-anim-row"><span>GIF</span><select id="chats-anim-select"></select></label>
+    <p class="hint left">WhatsApp keeps still and GIF stickers in separate packs.</p>
+    <div class="row">
+      <span class="spacer"></span>
+      <button class="btn text" data-close>Cancel</button>
+      <button class="btn primary" id="chats-add-ok">Add</button>
     </div>
   </dialog>
 

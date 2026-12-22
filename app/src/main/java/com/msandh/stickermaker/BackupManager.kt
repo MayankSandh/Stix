@@ -50,7 +50,8 @@ class BackupManager private constructor(private val context: Context, private va
     fun backupNow(): JSONObject {
         val uri = location() ?: throw IllegalStateException("Choose where to keep the backup first.")
         try {
-            openForWrite(uri).use { repo.writeBackup(it) }
+            val chats = ChatStickers.backupFiles(context)
+            openForWrite(uri).use { repo.writeBackup(it, chats) }
             prefs.edit()
                 .putLong(KEY_LAST, System.currentTimeMillis())
                 .putBoolean(KEY_DIRTY, false)
@@ -92,7 +93,7 @@ class BackupManager private constructor(private val context: Context, private va
     fun restore(sourceUri: Uri?): JSONObject {
         val copy = restoreCopy()
         require(copy.isFile) { "Pick the backup file again." }
-        repo.restoreBackup(copy)
+        repo.restoreBackup(copy) { staged -> ChatStickers.restoreFrom(context, staged) }
         copy.delete()
         if (location() == null && sourceUri != null) {
             // On a new phone, carry on backing up to the file we just restored from.
@@ -102,6 +103,15 @@ class BackupManager private constructor(private val context: Context, private va
     }
 
     private fun restoreCopy() = File(File(context.cacheDir, "restore").apply { mkdirs() }, "backup.zip")
+
+    /** Backs up soon (used when the stickers-from-chats buffer changes). */
+    fun dataChanged() = onDataChanged()
+
+    /** Backs up right away if a backup file is set up; failures are only recorded. */
+    fun backupIfSetUp() {
+        if (location() == null) return
+        runCatching { backupNow() }
+    }
 
     private fun onDataChanged() {
         prefs.edit().putBoolean(KEY_DIRTY, true).apply()

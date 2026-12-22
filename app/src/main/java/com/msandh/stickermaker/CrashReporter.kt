@@ -15,6 +15,7 @@ class StixApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
+        runCatching { ChatStickers.scheduleBackgroundScan(this) }
     }
 }
 

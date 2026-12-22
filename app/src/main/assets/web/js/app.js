@@ -28,6 +28,8 @@ const state = {
   anim: null, // { frames, width, height } when editing a GIF / video
   previewTimer: null,
   sourceUrl: null, // set for shared/linked items; Android knows which screenshot (if any) it belongs to
+  chats: { items: [], selected: new Set(), connected: false },
+  chatSourceId: null, // buffered chat sticker being edited (dropped from the buffer once saved)
   depth: 0,
   afterHome: null,
   // sticker dialog
@@ -135,6 +137,7 @@ async function renderSettings() {
   $('#backup-now').hidden = !b.location;
   $('#version-text').textContent = `You're on Stix ${settings.versionName}.`;
   renderShotSettings(settings.screenshots);
+  renderChatsSettings(await call('chatsStatus').catch(() => null));
   return settings;
 }
 
@@ -557,6 +560,7 @@ async function openEditor(blob) {
   state.cropRect = null;
   state.step = null;
   $('#home').hidden = true;
+  $('#chats').hidden = true;
   $('#editor').hidden = false;
   state.depth = 0;
   pushStep('crop');
@@ -581,7 +585,9 @@ function showHome() {
   state.sourceUrl = null;
   state.edited = null;
   state.step = null;
+  state.chatSourceId = null;
   $('#editor').hidden = true;
+  $('#chats').hidden = true;
   $('#home').hidden = false;
   const after = state.afterHome;
   state.afterHome = null;
@@ -589,10 +595,19 @@ function showHome() {
 }
 
 window.addEventListener('popstate', (e) => {
-  const step = e.state && e.state.session === PAGE_SESSION && e.state.step;
+  const mine = e.state && e.state.session === PAGE_SESSION;
+  const step = mine && e.state.step;
   if (step && state.source) {
     state.depth = e.state.depth;
     showStep(step);
+  } else if (mine && e.state.chats) {
+    // Back from the editor to the "From chats" screen it was opened from.
+    const after = state.afterHome;
+    state.afterHome = null;
+    showHome();
+    showChats();
+    loadChats();
+    if (after) after();
   } else {
     showHome();
   }
@@ -605,7 +620,7 @@ window.handleBack = () => {
     open.close();
     return true;
   }
-  if (!$('#editor').hidden) {
+  if (!$('#editor').hidden || !$('#chats').hidden) {
     history.back();
     return true;
   }
@@ -751,6 +766,11 @@ async function saveSticker() {
   maybeNudgeBackup().catch(() => {});
   const pack = state.packs.find((p) => p.id === groupId);
   const sourceUrl = state.sourceUrl;
+  if (state.chatSourceId) {
+    // Made from a sticker received in a chat: it's in a group now, so drop it from the list.
+    call('hideChats', { ids: [state.chatSourceId] }).catch(() => {});
+    state.chatSourceId = null;
+  }
   closeEditor(async () => {
     if (!pack) return;
     const count = pack.stickers.length;
@@ -840,6 +860,188 @@ async function receiveShared() {
   if (url) await openFromUrl(url, { shared: true });
 }
 
+// ---------- stickers from chats ----------
+
+function updateChatsCount(status) {
+  if (!status) return;
+  state.chats.connected = status.connected;
+  const pill = $('#chats-count');
+  pill.hidden = !status.newCount;
+  pill.textContent = status.newCount > 99 ? '99+' : String(status.newCount || '');
+}
+
+async function scanChatsQuietly() {
+  updateChatsCount(await call('scanChats').catch(() => null));
+}
+
+function showChats() {
+  $('#home').hidden = true;
+  $('#chats').hidden = false;
+}
+
+async function openChats() {
+  history.pushState({ chats: true, session: PAGE_SESSION }, '');
+  showChats();
+  state.chats.selected.clear();
+  renderChats();
+  await loadChats();
+}
+
+async function loadChats() {
+  const status = await call('chatsStatus').catch(() => null);
+  state.chats.connected = !!status?.connected;
+  if (!state.chats.connected) {
+    state.chats.items = [];
+    renderChats();
+    return;
+  }
+  try {
+    const firstTime = !status.total;
+    const result = await withBusy(() => call('listChats'), firstTime ? 'Looking for stickers…' : '');
+    state.chats.items = result.items;
+    updateChatsCount(result.status);
+    renderChats();
+    // Shown as "New" this time; not next time.
+    if (result.items.some((i) => i.isNew)) {
+      await call('markChatsSeen');
+      updateChatsCount({ ...result.status, newCount: 0 });
+    }
+  } catch (err) {
+    toast(errorMessage(err), 6000);
+  }
+}
+
+function renderChats() {
+  const { items, selected, connected } = state.chats;
+  for (const id of [...selected]) if (!items.some((i) => i.id === id)) selected.delete(id);
+  $('#chats-connect').hidden = connected;
+  $('#chats-empty').hidden = !connected || items.length > 0;
+  $('#chats-select-all').hidden = !connected || items.length === 0;
+  $('#chats-select-all').textContent = items.length && selected.size === items.length ? 'Clear' : 'Select all';
+  const grid = $('#chats-grid');
+  grid.replaceChildren();
+  for (const item of items) {
+    const tile = el('button', { className: `chat-tile${selected.has(item.id) ? ' selected' : ''}` }, [
+      el('img', { src: item.url, alt: '', loading: 'lazy' }),
+    ]);
+    if (item.isNew) tile.append(el('span', { className: 'tag', textContent: 'New' }));
+    if (item.animated) tile.append(el('span', { className: 'tag gif', textContent: 'GIF' }));
+    if (selected.has(item.id)) tile.append(el('span', { className: 'check', textContent: '✓' }));
+    tile.setAttribute('aria-label', `${item.animated ? 'GIF sticker' : 'Sticker'} ${item.emojis.join(' ')}`);
+    tile.setAttribute('aria-pressed', String(selected.has(item.id)));
+    tile.onclick = () => {
+      if (selected.has(item.id)) selected.delete(item.id);
+      else selected.add(item.id);
+      renderChats();
+    };
+    grid.append(tile);
+  }
+  $('#chats-bar').hidden = selected.size === 0;
+  $('#chats-add').textContent = `Add ${selected.size} to group`;
+  $('#chats-edit').hidden = selected.size !== 1;
+}
+
+async function connectChats() {
+  try {
+    const status = await withBusy(() => call('connectChats'), 'Looking for stickers…');
+    if (status.cancelled) return;
+    updateChatsCount(status);
+    if (!status.total) toast('No stickers found there. Pick WhatsApp › Media › WhatsApp Stickers.', 6000);
+  } catch (err) {
+    toast(errorMessage(err), 6000);
+  }
+  if (!$('#chats').hidden) await loadChats();
+  if ($('#settings-dialog').open) renderChatsSettings(await call('chatsStatus').catch(() => null));
+}
+
+function renderChatsSettings(status) {
+  if (!status) return;
+  const mb = (status.bytes / (1024 * 1024)).toFixed(1);
+  $('#chats-status').textContent = status.connected
+    ? `Reading WhatsApp's “${status.folder}” folder. Keeping ${status.total} of the latest ${status.limit} received stickers (${mb} MB), included in your backup.`
+    : status.total
+      ? `Not connected. ${status.total} stickers kept from before.`
+      : 'Not connected. Connect to keep stickers your friends send you.';
+  $('#chats-reconnect').textContent = status.connected ? 'Change folder…' : 'Connect WhatsApp stickers…';
+  $('#chats-disconnect').hidden = !status.connected;
+}
+
+/** Same as the save screen's group list, with "+ New group…" and a default group. */
+function wireGroupSelect(select, animated) {
+  select.onchange = async () => {
+    if (select.value !== NEW_GROUP) {
+      select.dataset.prev = select.value;
+      return;
+    }
+    const id = await newGroup().catch((err) => { toast(errorMessage(err)); return null; });
+    fillGroupSelect(select, id || select.dataset.prev, { allowNew: true, animated });
+  };
+}
+
+async function groupIdFrom(select, animated) {
+  if (select.value === DEFAULT_GROUP) return (await call('createPack', { name: defaultGroupName(animated) })).id;
+  if (select.value === NEW_GROUP) return newGroup();
+  return select.value;
+}
+
+async function addChatsToGroups() {
+  const picked = state.chats.items.filter((i) => state.chats.selected.has(i.id));
+  if (!picked.length) return;
+  const hasStill = picked.some((i) => !i.animated);
+  const hasGif = picked.some((i) => i.animated);
+  $('#chats-add-title').textContent = `Add ${picked.length} sticker${picked.length === 1 ? '' : 's'} to…`;
+  $('#chats-still-row').hidden = !hasStill;
+  $('#chats-anim-row').hidden = !hasGif;
+  if (hasStill) fillGroupSelect($('#chats-still-select'), localStorage.getItem(LAST_GROUP_KEY), { allowNew: true, animated: false });
+  if (hasGif) fillGroupSelect($('#chats-anim-select'), localStorage.getItem(LAST_GIF_GROUP_KEY), { allowNew: true, animated: true });
+  const dialog = $('#chats-add-dialog');
+  dialog.showModal();
+  const confirmed = await new Promise((resolve) => {
+    $('#chats-add-ok').onclick = () => { resolve(true); dialog.close(); };
+    dialog.addEventListener('close', () => resolve(false), { once: true });
+  });
+  if (!confirmed) return;
+  try {
+    const stillPackId = hasStill ? await groupIdFrom($('#chats-still-select'), false) : null;
+    const animatedPackId = hasGif ? await groupIdFrom($('#chats-anim-select'), true) : null;
+    if ((hasStill && !stillPackId) || (hasGif && !animatedPackId)) return;
+    const result = await withBusy(() => call('addChats', { ids: picked.map((i) => i.id), stillPackId, animatedPackId }), 'Adding…');
+    if (stillPackId) localStorage.setItem(LAST_GROUP_KEY, stillPackId);
+    if (animatedPackId) localStorage.setItem(LAST_GIF_GROUP_KEY, animatedPackId);
+    await refresh();
+    const names = [stillPackId, animatedPackId].filter(Boolean)
+      .map((id) => state.packs.find((p) => p.id === id)?.name).filter(Boolean).map((n) => `“${n}”`).join(' and ');
+    const parts = [];
+    if (result.added) parts.push(`Added ${result.added} to ${names}.`);
+    if (result.needsEdit.length) parts.push(`${result.needsEdit.length} need resizing first: select one and tap Edit first.`);
+    if (result.errors.length) parts.push(result.errors[0]);
+    toast(parts.join(' ') || 'Nothing was added.', 6000);
+    state.chats.selected = new Set(result.needsEdit);
+    await loadChats();
+  } catch (err) {
+    toast(errorMessage(err), 6000);
+  }
+}
+
+async function hideChats() {
+  const ids = [...state.chats.selected];
+  if (!ids.length) return;
+  const ok = await confirmDelete(`Hide ${ids.length} sticker${ids.length === 1 ? '' : 's'}? ${ids.length === 1 ? 'It' : 'They'} won't show up here again.`, 'Hide');
+  if (!ok) return;
+  await call('hideChats', { ids });
+  state.chats.items = state.chats.items.filter((i) => !ids.includes(i.id));
+  state.chats.selected.clear();
+  renderChats();
+}
+
+async function editChatSticker() {
+  const [id] = state.chats.selected;
+  const item = state.chats.items.find((i) => i.id === id);
+  if (!item) return;
+  await openFromUrl(item.url);
+  if (state.source) state.chatSourceId = item.id;
+}
+
 // ---------- wiring ----------
 
 function wire() {
@@ -865,6 +1067,25 @@ function wire() {
     $('#backup-nudge').hidden = true;
   };
   $('#link-btn').onclick = () => fromLink();
+  $('#chats-btn').onclick = () => openChats().catch((err) => toast(errorMessage(err)));
+  $('#chats-back').onclick = () => history.back();
+  $('#chats-connect-btn').onclick = () => connectChats();
+  $('#chats-change-folder').onclick = () => connectChats();
+  $('#chats-select-all').onclick = () => {
+    const all = state.chats.selected.size === state.chats.items.length;
+    state.chats.selected = all ? new Set() : new Set(state.chats.items.map((i) => i.id));
+    renderChats();
+  };
+  $('#chats-add').onclick = () => addChatsToGroups();
+  $('#chats-hide').onclick = () => hideChats().catch((err) => toast(errorMessage(err)));
+  $('#chats-edit').onclick = () => editChatSticker().catch((err) => toast(errorMessage(err)));
+  wireGroupSelect($('#chats-still-select'), false);
+  wireGroupSelect($('#chats-anim-select'), true);
+  $('#chats-reconnect').onclick = () => connectChats();
+  $('#chats-disconnect').onclick = async () => {
+    renderChatsSettings(await call('disconnectChats'));
+    updateChatsCount({ connected: false, newCount: 0 });
+  };
 
   // Crop step
   $$('[data-crop-mode]').forEach((btn) => {
@@ -931,7 +1152,9 @@ function wire() {
 
   // Coming back from WhatsApp: refresh the "In WhatsApp" badges.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !$('#home').hidden) refresh().catch(() => {});
+    if (document.hidden) return;
+    if (!$('#home').hidden) refresh().catch(() => {});
+    if (state.chats.connected) scanChatsQuietly();
   });
 
   window.onSharedImage = () => receiveShared().catch((err) => toast(errorMessage(err)));
@@ -954,6 +1177,7 @@ async function main() {
   await checkClipboardLink().catch(() => {});
   checkForUpdate({ quiet: true });
   maybeNudgeBackup().catch(() => {});
+  scanChatsQuietly();
 }
 
 main();

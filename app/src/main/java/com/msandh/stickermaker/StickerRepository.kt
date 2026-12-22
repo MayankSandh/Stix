@@ -130,6 +130,24 @@ class StickerRepository private constructor(private val context: Context) {
         }
     }
 
+    /** Stores a WhatsApp-ready still WebP exactly as it is (e.g. one received in a chat). */
+    fun addStillAsIs(packId: String, webp: ByteArray, emojis: List<String>): StickerInfo {
+        require(webp.size <= MAX_STICKER_BYTES) { "Sticker is larger than WhatsApp's 100 KB limit" }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(webp, 0, webp.size, bounds)
+        require(bounds.outWidth == STICKER_SIZE && bounds.outHeight == STICKER_SIZE) { "Sticker must be 512x512" }
+        synchronized(this) {
+            val pack = packOrThrow(packId)
+            check(pack.animated != true) { "“${pack.name}” is a GIF pack. Save still stickers to another group." }
+            return insert(pack, webp, null, emojis, animated = false)
+        }
+    }
+
+    /** Every sticker file in every group, keyed "packId/file". */
+    @Synchronized
+    fun stickerFiles(): List<Pair<String, File>> =
+        packs.flatMap { pack -> pack.stickers.map { "${pack.id}/${it.file}" to File(File(packsDir, pack.id), it.file) } }
+
     private fun insert(pack: Pack, webp: ByteArray, previewPng: ByteArray?, emojis: List<String>, animated: Boolean): StickerInfo {
         check(pack.stickers.size < MAX_STICKERS) { "This group already has $MAX_STICKERS stickers, the most WhatsApp allows." }
         val name = "s${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.webp"
@@ -201,9 +219,12 @@ class StickerRepository private constructor(private val context: Context) {
 
     // ---- backup ----
 
-    /** Writes every pack and sticker into one zip. Holds the lock so the snapshot is consistent. */
+    /**
+     * Writes every pack and sticker into one zip (plus [extra] files, e.g. the stickers-from-chats
+     * buffer, as (zip path, file) pairs). Holds the lock so the snapshot is consistent.
+     */
     @Synchronized
-    fun writeBackup(out: OutputStream) {
+    fun writeBackup(out: OutputStream, extra: List<Pair<String, File>> = emptyList()) {
         ZipOutputStream(out.buffered()).use { zip ->
             fun put(name: String, bytes: ByteArray) {
                 zip.putNextEntry(ZipEntry(name))
@@ -216,6 +237,7 @@ class StickerRepository private constructor(private val context: Context) {
                 .put("createdAt", System.currentTimeMillis())
                 .put("packs", packs.size)
                 .put("stickers", packs.sumOf { it.stickers.size })
+                .put("chatStickers", extra.count { it.first.endsWith(".webp") })
             put(BACKUP_MANIFEST, manifest.toString().toByteArray(Charsets.UTF_8))
             put(INDEX_NAME, indexJson().toString().toByteArray(Charsets.UTF_8))
             for (pack in packs) {
@@ -229,6 +251,12 @@ class StickerRepository private constructor(private val context: Context) {
                         zip.closeEntry()
                     }
                 }
+            }
+            for ((path, file) in extra) {
+                if (!file.isFile) continue // e.g. dropped from the buffer meanwhile
+                zip.putNextEntry(ZipEntry(path))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
             }
         }
     }
@@ -244,9 +272,12 @@ class StickerRepository private constructor(private val context: Context) {
         }
     }
 
-    /** Replaces all current packs with the ones in the backup. */
+    /**
+     * Replaces all current packs with the ones in the backup. [onExtras] receives the folder of
+     * restored "chats/" files (the stickers-from-chats buffer) before it is cleaned up.
+     */
     @Synchronized
-    fun restoreBackup(zipFile: File) {
+    fun restoreBackup(zipFile: File, onExtras: (File) -> Unit = {}) {
         readBackupSummary(zipFile)
         val staging = File(context.filesDir, "restore-staging")
         staging.deleteRecursively()
@@ -257,7 +288,7 @@ class StickerRepository private constructor(private val context: Context) {
                     val name = entry.name
                     if (entry.isDirectory || name.contains("..")) continue
                     // Only expected paths are extracted; anything else (including path tricks) is ignored.
-                    if (name != INDEX_NAME && !BACKUP_FILE.matches(name)) continue
+                    if (name != INDEX_NAME && !BACKUP_FILE.matches(name) && !CHATS_FILE.matches(name)) continue
                     val target = File(staging, name)
                     target.parentFile?.mkdirs()
                     zip.getInputStream(entry).use { input -> target.outputStream().use { input.copyTo(it) } }
@@ -278,6 +309,7 @@ class StickerRepository private constructor(private val context: Context) {
                 writeTray(pack)
             }
             save()
+            onExtras(File(staging, "chats"))
         } finally {
             staging.deleteRecursively()
         }
@@ -399,6 +431,7 @@ class StickerRepository private constructor(private val context: Context) {
         private const val BACKUP_MANIFEST = "stix-backup.json"
         private const val BACKUP_FORMAT = 1
         private val BACKUP_FILE = Regex("^packs/[A-Za-z0-9-]{1,64}/[A-Za-z0-9_.-]{1,100}$")
+        private val CHATS_FILE = Regex("^chats/[A-Za-z0-9_.-]{1,100}$")
         const val MIN_STICKERS = 3
         const val MAX_STICKERS = 30
         private const val STICKER_SIZE = 512
