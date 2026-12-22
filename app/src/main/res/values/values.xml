@@ -11,11 +11,15 @@
     <string name="no_image_shared">No image came through. Try sharing the image itself (long-press it → Share).</string>
     <string name="whatsapp_missing">WhatsApp isn\'t installed on this phone.</string>
     <string name="whatsapp_update">Couldn\'t open WhatsApp. Please update WhatsApp and try again.</string>
-    <color name="background">#0B141A</color>
+    <color name="background">#F2F2F7</color>
+    <color name="accent">#23853B</color>
     <color name="ic_launcher_background">#00A884</color>
 
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+    <!-- Follows the phone's light/dark setting (values-night overrides the parent and colours). -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
-        <item name="android:colorAccent">#00A884</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

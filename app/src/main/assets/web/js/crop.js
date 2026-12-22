@@ -500,14 +500,14 @@ export class CropTool {
     this.candidates.forEach((r, i) => {
       const x = ox + r.x * s;
       const y = oy + r.y * s;
-      ctx.strokeStyle = '#00a884';
+      ctx.strokeStyle = '#30D158';
       ctx.strokeRect(x, y, r.w * s, r.h * s);
       ctx.setLineDash([]);
-      ctx.fillStyle = '#00a884';
+      ctx.fillStyle = '#30D158';
       ctx.beginPath();
       ctx.arc(x + 16, y + 16, 13, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#0b141a';
+      ctx.fillStyle = '#04130A';
       ctx.fillText(String(i + 1), x + 16, y + 16.5);
       ctx.setLineDash([8, 6]);
     });

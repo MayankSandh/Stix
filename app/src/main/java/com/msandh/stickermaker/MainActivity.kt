@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -213,6 +214,12 @@ class MainActivity : ComponentActivity() {
         // Draw edge to edge and pad the content away from the status/navigation bars and keyboard.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val container = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.background)) }
+        // Dark status/navigation bar icons in light mode, light icons in dark mode.
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, container).apply {
+            isAppearanceLightStatusBars = !night
+            isAppearanceLightNavigationBars = !night
+        }
         webView = WebView(this)
         container.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(container)

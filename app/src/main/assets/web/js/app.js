@@ -38,6 +38,19 @@ const state = {
 
 // ---------- small UI helpers ----------
 
+/**
+ * Opens a sheet without focusing its first field, so the keyboard doesn't pop up on its own.
+ * (Fields that should be typed into right away, like the name prompt, focus themselves.)
+ */
+function openSheet(dialog) {
+  dialog.showModal();
+  if (document.activeElement && document.activeElement.matches('input, select, textarea')) {
+    dialog.setAttribute('tabindex', '-1');
+    dialog.focus({ preventScroll: true });
+  }
+}
+
+
 let toastTimer;
 function toast(message, ms = 3000) {
   const el = $('#toast');
@@ -67,7 +80,7 @@ function askText(title, initial = '', { maxLength = 60, placeholder = '' } = {})
   input.placeholder = placeholder;
   input.value = initial;
   dialog.returnValue = '';
-  dialog.showModal();
+  openSheet(dialog);
   input.focus();
   input.select();
   return new Promise((resolve) => {
@@ -83,7 +96,7 @@ function confirmDelete(text, okLabel = 'Delete') {
   $('#confirm-text').textContent = text;
   $('#confirm-ok').textContent = okLabel;
   dialog.returnValue = '';
-  dialog.showModal();
+  openSheet(dialog);
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
   });
@@ -115,7 +128,7 @@ function timeAgo(ms) {
 // ---------- settings: backup & updates ----------
 
 async function openSettings() {
-  $('#settings-dialog').showModal();
+  openSheet($('#settings-dialog'));
   await renderSettings();
 }
 
@@ -132,8 +145,6 @@ async function renderSettings() {
   }
   $('#backup-status').textContent = text;
   $('#backup-choose').textContent = b.location ? 'Change backup file…' : 'Set up backup…';
-  $('#backup-choose').classList.toggle('primary', !b.location);
-  $('#backup-choose').classList.toggle('secondary', !!b.location);
   $('#backup-now').hidden = !b.location;
   $('#version-text').textContent = `You're on Stix ${settings.versionName}.`;
   renderShotSettings(settings.screenshots);
@@ -174,7 +185,7 @@ async function grantShotAccess() {
 /** Shows the one-time choice. Resolves to 'setup' | 'ask' | 'keep' | null (dismissed). */
 function askShotSetup() {
   const dialog = $('#shots-dialog');
-  dialog.showModal();
+  openSheet(dialog);
   return new Promise((resolve) => {
     const finish = (choice) => { dialog.close(); resolve(choice); };
     $('#shots-setup').onclick = () => finish('setup');
@@ -197,7 +208,7 @@ async function cleanupScreenshot(url) {
       const choice = await askShotSetup();
       if (choice === 'keep') {
         await call('setScreenshotMode', { mode: 'keep' });
-        return 'Screenshots will be kept (change this in ⚙ Settings).';
+        return 'Screenshots will be kept (you can change this in Settings).';
       }
       if (choice === null) return null; // dismissed: ask again next time, leave the screenshot
       if (choice === 'setup') await grantShotAccess();
@@ -306,6 +317,19 @@ async function refresh() {
   if (data.loadError) toast(data.loadError, 15000);
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** An icon from the sprite in index.html. */
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -319,9 +343,9 @@ function renderHome() {
 
   for (const pack of state.packs) {
     const count = pack.stickers.length;
-    const rename = el('button', { className: 'icon-btn', textContent: '✎', onclick: () => renameGroup(pack) });
+    const rename = el('button', { className: 'icon-btn', onclick: () => renameGroup(pack) }, [icon('pencil')]);
     rename.setAttribute('aria-label', `Rename ${pack.name}`);
-    const del = el('button', { className: 'icon-btn', textContent: '🗑', onclick: () => deleteGroup(pack) });
+    const del = el('button', { className: 'icon-btn', onclick: () => deleteGroup(pack) }, [icon('trash')]);
     del.setAttribute('aria-label', `Delete ${pack.name}`);
     const title = el('h3', { textContent: `${pack.name} ` }, [el('span', { className: 'count', textContent: `${count}/${state.maxStickers}` })]);
     if (pack.animated) title.append(el('span', { className: 'badge', textContent: 'GIF' }));
@@ -353,7 +377,7 @@ function packStatus(pack) {
   } else if (missing > 0) {
     row.textContent = `Add ${missing} more sticker${missing === 1 ? '' : 's'} to use this pack in WhatsApp.`;
   } else if (pack.inWhatsApp) {
-    row.append(el('span', { className: 'ok', textContent: '✓ In WhatsApp' }), el('span', { textContent: 'Changes sync automatically.' }));
+    row.append(el('span', { className: 'ok' }, [icon('check'), 'In WhatsApp']), el('span', { textContent: 'Changes sync automatically.' }));
   } else {
     const btn = el('button', { className: 'btn primary', textContent: 'Add to WhatsApp' });
     btn.onclick = () => addToWhatsApp(pack, btn);
@@ -437,7 +461,7 @@ function openStickerDialog(pack, sticker) {
   $('#sticker-img').src = sticker.url;
   $('#sticker-emoji').value = sticker.emojis.join('');
   fillGroupSelect($('#move-select'), pack.id, { allowNew: false, currentId: pack.id, animated: !!pack.animated });
-  $('#sticker-dialog').showModal();
+  openSheet($('#sticker-dialog'));
 }
 
 async function saveOpenEmojis() {
@@ -852,7 +876,7 @@ function offerClipboardLink(link) {
     dialog.close();
     openLink(link);
   };
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) openSheet(dialog);
 }
 
 async function receiveShared() {
@@ -926,7 +950,7 @@ function renderChats() {
     ]);
     if (item.isNew) tile.append(el('span', { className: 'tag', textContent: 'New' }));
     if (item.animated) tile.append(el('span', { className: 'tag gif', textContent: 'GIF' }));
-    if (selected.has(item.id)) tile.append(el('span', { className: 'check', textContent: '✓' }));
+    if (selected.has(item.id)) tile.append(el('span', { className: 'check' }, [icon('check')]));
     tile.setAttribute('aria-label', `${item.animated ? 'GIF sticker' : 'Sticker'} ${item.emojis.join(' ')}`);
     tile.setAttribute('aria-pressed', String(selected.has(item.id)));
     tile.onclick = () => {
@@ -995,7 +1019,7 @@ async function addChatsToGroups() {
   if (hasStill) fillGroupSelect($('#chats-still-select'), localStorage.getItem(LAST_GROUP_KEY), { allowNew: true, animated: false });
   if (hasGif) fillGroupSelect($('#chats-anim-select'), localStorage.getItem(LAST_GIF_GROUP_KEY), { allowNew: true, animated: true });
   const dialog = $('#chats-add-dialog');
-  dialog.showModal();
+  openSheet(dialog);
   const confirmed = await new Promise((resolve) => {
     $('#chats-add-ok').onclick = () => { resolve(true); dialog.close(); };
     dialog.addEventListener('close', () => resolve(false), { once: true });
@@ -1052,7 +1076,7 @@ function wire() {
     if (file) openEditor(file);
   };
   $('#new-group-btn').onclick = () => newGroup().catch((err) => toast(errorMessage(err)));
-  $('#help-btn').onclick = () => { $('#settings-dialog').close(); $('#help-dialog').showModal(); };
+  $('#help-btn').onclick = () => { $('#settings-dialog').close(); openSheet($('#help-dialog')); };
   $('#settings-btn').onclick = () => openSettings().catch((err) => toast(errorMessage(err)));
   $('#backup-choose').onclick = () => chooseBackupLocation();
   $$('[data-shot-mode]').forEach((b) => { b.onclick = () => setShotMode(b.dataset.shotMode).catch((err) => toast(errorMessage(err))); });
@@ -1171,7 +1195,7 @@ async function main() {
   }
   if (!localStorage.getItem('seenHelp')) {
     localStorage.setItem('seenHelp', '1');
-    $('#help-dialog').showModal();
+    openSheet($('#help-dialog'));
   }
   await receiveShared().catch((err) => toast(errorMessage(err)));
   await checkClipboardLink().catch(() => {});

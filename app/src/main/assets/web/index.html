@@ -3,36 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b141a">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <title>Stix</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Icons: one stroke set, drawn on a 24px grid. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 18.5v-12A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5z"/><path d="M12 7.5v5M9.8 10.4 12 12.6l2.2-2.2"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a3.6 3.6 0 0 0 5.1 0l3.1-3.1a3.6 3.6 0 0 0-5.1-5.1l-1.1 1.1"/><path d="M13.5 10.5a3.6 3.6 0 0 0-5.1 0l-3.1 3.1a3.6 3.6 0 0 0 5.1 5.1l1.1-1.1"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7.5h8.5M16.5 7.5H20M4 16.5h3.5M11.5 16.5H20"/><circle cx="14.5" cy="7.5" r="2"/><circle cx="9.5" cy="16.5" r="2"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L9 18z"/><path d="M14 7l3 3"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 4h4M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 13.5 19.5 9 15 4.5"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 4l1.5 4.1a2 2 0 0 0 1.2 1.2L17.8 11l-4.1 1.5a2 2 0 0 0-1.2 1.2L11 17.8l-1.5-4.1a2 2 0 0 0-1.2-1.2L4.2 11l4.1-1.5a2 2 0 0 0 1.2-1.2z"/><path d="M18 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></symbol>
+      <symbol id="i-viewfinder" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5H17a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 .5 9z"/><path d="M12 16v-5M9.8 13.2 12 11l2.2 2.2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.8 12.5 12 15.7l3.2-3.2"/></symbol>
+      <symbol id="i-sticker" viewBox="0 0 24 24"><path d="M19.5 13V7A2.5 2.5 0 0 0 17 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h6"/><path d="M13 19.5a6.5 6.5 0 0 1 6.5-6.5"/><path d="M9.2 9.8h.01M14.8 9.8h.01M9.5 13.8c.7.6 1.6.9 2.5.9"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 2-2.2 3.3M12 16.7h.01"/></symbol>
+    </defs>
+  </svg>
+
   <!-- Home: sticker groups -->
   <section id="home" class="view">
-    <header class="topbar">
+    <header class="topbar large">
       <h1>Stix</h1>
-      <button class="icon-btn" id="chats-btn" aria-label="Stickers from chats">💬<span class="count-pill" id="chats-count" hidden></span></button>
-      <button class="icon-btn" id="link-btn" aria-label="Make a sticker from a link">🔗</button>
-      <button class="icon-btn" id="settings-btn" aria-label="Settings">⚙</button>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="chats-btn" aria-label="Stickers from chats"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span class="count-pill" id="chats-count" hidden></span></button>
+        <button class="icon-btn" id="link-btn" aria-label="Make a sticker from a link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+        <button class="icon-btn" id="settings-btn" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      </div>
     </header>
-    <div id="update-banner" class="banner" hidden>
-      <span id="update-text"></span>
-      <button class="btn primary" id="update-btn">Update</button>
+    <div class="scroll">
+      <div id="update-banner" class="banner" hidden>
+        <svg class="icon banner-icon" aria-hidden="true"><use href="#i-download"/></svg>
+        <span id="update-text"></span>
+        <button class="btn primary small" id="update-btn">Update</button>
+      </div>
+      <div id="backup-nudge" class="banner" hidden>
+        <svg class="icon banner-icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+        <span>Back up your stickers, for example to Google Drive, so you never lose them.</span>
+        <button class="btn primary small" id="nudge-setup">Set up</button>
+        <button class="icon-btn small plain" id="nudge-close" aria-label="Not now"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <main id="groups" class="groups"></main>
+      <div id="empty" class="empty-state" hidden>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-sticker"/></svg></div>
+        <p class="empty-title">No stickers yet</p>
+        <p class="empty-text">Tap <b>New sticker</b> to pick an image or GIF. You can also share one to Stix from any app, or paste a link with the link button above.</p>
+      </div>
     </div>
-    <div id="backup-nudge" class="banner" hidden>
-      <span>Back up your stickers (e.g. to Google Drive) so you never lose them.</span>
-      <button class="btn primary" id="nudge-setup">Set up</button>
-      <button class="icon-btn small" id="nudge-close" aria-label="Not now">✕</button>
-    </div>
-    <main id="groups" class="groups"></main>
-    <div id="empty" class="empty" hidden>
-      <p class="big">No stickers yet</p>
-      <p>Tap <b>New sticker</b> to pick an image or GIF, share one to <i>Stix</i> from any app, or tap 🔗 to paste a link.</p>
-    </div>
-    <div class="fab-row">
+    <div class="action-bar fab-row">
       <button class="btn secondary" id="new-group-btn">New group</button>
-      <button class="btn primary fab" id="new-sticker-btn">+ New sticker</button>
+      <button class="btn primary grow" id="new-sticker-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New sticker</button>
     </div>
     <input type="file" id="file-input" accept="image/*,video/*" hidden>
   </section>
@@ -40,141 +74,138 @@
   <!-- Stickers received in WhatsApp -->
   <section id="chats" class="view" hidden>
     <header class="topbar">
-      <button class="btn text" id="chats-back">‹ Back</button>
+      <button class="btn text nav" id="chats-back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
       <h2>From chats</h2>
-      <button class="btn text" id="chats-select-all" hidden>Select all</button>
+      <button class="btn text nav end" id="chats-select-all" hidden>Select all</button>
     </header>
-    <div id="chats-connect" class="chats-intro" hidden>
-      <p class="big">Keep stickers your friends send</p>
-      <p>Stix reads WhatsApp's folder of received stickers, keeps the newest 100 safe (and in your backup), and lets you add any of them to your groups in original quality.</p>
-      <p class="hint left">Android opens the <b>WhatsApp Stickers</b> folder. Tap <b>Use this folder</b>, then <b>Allow</b>. Stix only reads it.</p>
-      <button class="btn primary wide" id="chats-connect-btn">Connect WhatsApp stickers</button>
+    <div class="scroll">
+      <div id="chats-connect" class="empty-state" hidden>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></div>
+        <p class="empty-title">Keep stickers your friends send</p>
+        <p class="empty-text">Stix reads WhatsApp's folder of received stickers, keeps the newest 100 safe and in your backup, and lets you add any of them to your groups in original quality.</p>
+        <button class="btn primary wide" id="chats-connect-btn">Connect WhatsApp stickers</button>
+        <p class="footnote">Android opens the <b>WhatsApp Stickers</b> folder. Tap <b>Use this folder</b>, then <b>Allow</b>. Stix only reads it.</p>
+      </div>
+      <main id="chats-grid" class="chats-grid" aria-label="Received stickers"></main>
+      <div id="chats-empty" class="empty-state" hidden>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
+        <p class="empty-title">You're all caught up</p>
+        <p class="empty-text">Stickers friends send you in WhatsApp show up here. Ones already in your groups are left out.</p>
+        <button class="btn text" id="chats-change-folder">Picked the wrong folder? Change it</button>
+      </div>
     </div>
-    <main id="chats-grid" class="chats-grid"></main>
-    <div id="chats-empty" class="chats-intro" hidden>
-      <p class="big">Nothing new here</p>
-      <p>Stickers friends send you in WhatsApp show up here. Ones already in your groups are left out.</p>
-      <button class="btn text" id="chats-change-folder">Picked the wrong folder? Change it</button>
-    </div>
-    <div id="chats-bar" class="fab-row" hidden>
-      <button class="btn text" id="chats-hide">Hide</button>
+    <div id="chats-bar" class="action-bar fab-row" hidden>
+      <button class="btn text danger-text" id="chats-hide">Hide</button>
       <button class="btn secondary" id="chats-edit" hidden>Edit first</button>
-      <button class="btn primary fab" id="chats-add">Add to group</button>
+      <button class="btn primary grow" id="chats-add">Add to group</button>
     </div>
   </section>
 
-  <!-- Editor -->
+  <!-- Editor (crop and touch-up use dark chrome, like a photo editor) -->
   <section id="editor" class="view" hidden>
-    <!-- Step 1: crop -->
-    <div id="step-crop" class="step">
+    <div id="step-crop" class="step editor-dark">
       <header class="topbar">
-        <button class="btn text" data-action="cancel">Cancel</button>
+        <button class="btn text nav plain-label" data-action="cancel">Cancel</button>
         <h2>Crop</h2>
-        <button class="btn text strong" id="crop-next">Next</button>
+        <button class="btn text nav end strong" id="crop-next">Next</button>
       </header>
-      <div class="stage" id="crop-stage"><canvas id="crop-canvas"></canvas></div>
-      <footer class="toolbar column">
+      <div class="stage" id="crop-stage"><canvas id="crop-canvas" aria-label="Crop area"></canvas></div>
+      <footer class="toolbar">
         <div class="row">
           <div class="segmented" role="group" aria-label="Crop shape">
             <button data-crop-mode="free" class="active">Free</button>
             <button data-crop-mode="square">Square</button>
           </div>
           <span class="spacer"></span>
-          <button class="btn text" id="crop-reset">Reset</button>
+          <button class="btn text small" id="crop-reset">Reset</button>
         </div>
         <div class="row">
-          <button class="btn secondary grow" id="find-btn">✨ Find</button>
-          <button class="btn secondary grow" id="lens-btn">🔎 Search on Lens</button>
+          <button class="btn secondary grow" id="find-btn"><svg class="icon" aria-hidden="true"><use href="#i-viewfinder"/></svg>Find</button>
+          <button class="btn secondary grow" id="lens-btn"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Search on Lens</button>
         </div>
       </footer>
     </div>
 
-    <!-- Step 2: touch up -->
-    <div id="step-brush" class="step" hidden>
+    <div id="step-brush" class="step editor-dark" hidden>
       <header class="topbar">
-        <button class="btn text" id="brush-back">Back</button>
+        <button class="btn text nav plain-label" id="brush-back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
         <h2>Touch up</h2>
-        <button class="btn text strong" id="brush-next">Next</button>
+        <button class="btn text nav end strong" id="brush-next">Next</button>
       </header>
-      <div class="stage" id="brush-stage"><canvas id="brush-canvas"></canvas></div>
-      <footer class="toolbar column">
+      <div class="stage" id="brush-stage"><canvas id="brush-canvas" aria-label="Touch-up area"></canvas></div>
+      <footer class="toolbar">
         <div class="row">
           <div class="segmented" role="group" aria-label="Brush">
             <button data-brush-mode="erase" class="active">Erase</button>
             <button data-brush-mode="restore">Restore</button>
           </div>
-          <button class="icon-btn" id="undo-btn" aria-label="Undo" disabled>&#8630;</button>
-          <button class="icon-btn" id="redo-btn" aria-label="Redo" disabled>&#8631;</button>
-          <button class="btn text" id="fit-btn" disabled>Fit</button>
+          <span class="spacer"></span>
+          <button class="icon-btn" id="undo-btn" aria-label="Undo" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <button class="icon-btn" id="redo-btn" aria-label="Redo" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+          <button class="btn text small" id="fit-btn" disabled>Fit</button>
         </div>
-        <button class="btn secondary wide" id="magic-btn">✨ Magic cut-out</button>
-        <label class="row slider">
+        <label class="slider">
           <span>Brush</span>
-          <input type="range" id="brush-size" min="6" max="140" value="40">
+          <input type="range" id="brush-size" min="6" max="140" value="40" aria-label="Brush size">
         </label>
-        <p class="hint">Magic cut-out keeps the main subject. One finger paints, two fingers zoom and move.</p>
+        <button class="btn secondary wide" id="magic-btn"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg>Magic cut-out</button>
+        <p class="footnote center">Magic cut-out keeps the main subject. One finger paints; two fingers zoom and move.</p>
       </footer>
     </div>
 
-    <!-- Step 3: save -->
     <div id="step-save" class="step" hidden>
       <header class="topbar">
-        <button class="btn text" id="save-back">Back</button>
+        <button class="btn text nav" id="save-back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
         <h2>Save</h2>
         <span class="spacer"></span>
       </header>
-      <div class="save-body">
+      <div class="scroll save-body">
         <div class="preview-wrap" id="preview-wrap">
-          <canvas id="preview-canvas" width="512" height="512"></canvas>
+          <canvas id="preview-canvas" width="512" height="512" aria-label="Sticker preview"></canvas>
         </div>
-        <div class="segmented small" role="group" aria-label="Preview background">
+        <div class="segmented small center" role="group" aria-label="Preview background">
           <button data-preview-bg="checker" class="active">Transparent</button>
           <button data-preview-bg="dark">Dark chat</button>
           <button data-preview-bg="light">Light chat</button>
         </div>
-        <label class="check" id="opt-trim-row"><input type="checkbox" id="opt-trim" checked> Trim empty edges</label>
-        <label class="check"><input type="checkbox" id="opt-margin" checked> Small margin (WhatsApp recommends it)</label>
-        <label class="field">
-          <span>Emojis</span>
-          <input type="text" id="emoji-input" value="😀" autocomplete="off" inputmode="text">
-        </label>
-        <p class="hint">1–3 emojis. WhatsApp uses them to suggest this sticker.</p>
-        <label class="field">
-          <span>Group</span>
-          <select id="group-select"></select>
-        </label>
-        <p class="hint" id="size-info"></p>
-        <button class="btn primary wide" id="save-btn">Save sticker</button>
+        <div class="list">
+          <label class="list-row" id="opt-trim-row"><span class="row-label">Trim empty edges</span><input type="checkbox" class="switch" id="opt-trim" role="switch" checked></label>
+          <label class="list-row"><span class="row-label">Small margin</span><input type="checkbox" class="switch" id="opt-margin" role="switch" checked></label>
+        </div>
+        <p class="list-footer">WhatsApp recommends a small margin around stickers.</p>
+        <div class="list">
+          <label class="list-row field"><span class="row-label">Emojis</span><input type="text" id="emoji-input" value="😀" autocomplete="off" inputmode="text"></label>
+          <label class="list-row field"><span class="row-label">Group</span><select id="group-select"></select></label>
+        </div>
+        <p class="list-footer">1 to 3 emojis. WhatsApp uses them to suggest this sticker.</p>
+        <p class="footnote center" id="size-info"></p>
+      </div>
+      <div class="action-bar">
+        <button class="btn primary grow" id="save-btn">Save sticker</button>
       </div>
     </div>
   </section>
 
   <!-- Sticker actions -->
-  <dialog id="sticker-dialog" class="sheet">
-    <div class="preview-wrap checker"><img id="sticker-img" alt="Sticker preview"></div>
-    <div class="sheet-actions">
-      <label class="field">
-        <span>Emojis</span>
-        <input type="text" id="sticker-emoji" autocomplete="off">
-      </label>
-      <label class="field">
-        <span>Group</span>
-        <select id="move-select"></select>
-      </label>
-      <div class="row">
-        <button class="btn danger" id="delete-sticker-btn">Delete</button>
-        <span class="spacer"></span>
-        <button class="btn text" data-close>Close</button>
-      </div>
+  <dialog id="sticker-dialog" class="sheet" aria-label="Sticker">
+    <div class="preview-wrap checker small-preview"><img id="sticker-img" alt="Sticker preview"></div>
+    <div class="list">
+      <label class="list-row field"><span class="row-label">Emojis</span><input type="text" id="sticker-emoji" autocomplete="off"></label>
+      <label class="list-row field"><span class="row-label">Group</span><select id="move-select"></select></label>
+    </div>
+    <div class="sheet-buttons">
+      <button class="btn text danger-text" id="delete-sticker-btn">Delete</button>
+      <span class="spacer"></span>
+      <button class="btn primary" data-close>Done</button>
     </div>
   </dialog>
 
   <!-- Text prompt -->
-  <dialog id="prompt-dialog" class="sheet small">
+  <dialog id="prompt-dialog" class="sheet compact">
     <form method="dialog">
       <h3 id="prompt-title"></h3>
-      <input type="text" id="prompt-input" autocomplete="off">
-      <div class="row">
+      <input type="text" id="prompt-input" class="text-input" autocomplete="off">
+      <div class="sheet-buttons">
         <span class="spacer"></span>
         <button class="btn text" value="cancel" formnovalidate>Cancel</button>
         <button class="btn primary" value="ok">OK</button>
@@ -183,76 +214,86 @@
   </dialog>
 
   <!-- Confirm -->
-  <dialog id="confirm-dialog" class="sheet small">
+  <dialog id="confirm-dialog" class="sheet compact">
     <form method="dialog">
-      <p id="confirm-text"></p>
-      <div class="row">
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="sheet-buttons">
         <span class="spacer"></span>
         <button class="btn text" value="cancel">Cancel</button>
-        <button class="btn danger" value="ok" id="confirm-ok">Delete</button>
+        <button class="btn destructive" value="ok" id="confirm-ok">Delete</button>
       </div>
     </form>
   </dialog>
 
   <!-- Settings -->
-  <dialog id="settings-dialog" class="sheet">
-    <h3>Settings</h3>
+  <dialog id="settings-dialog" class="sheet tall" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h3 id="settings-title">Settings</h3>
+      <button class="btn text strong" data-close>Done</button>
+    </div>
     <section class="settings-section">
-      <h4>Backup</h4>
-      <p class="hint left" id="backup-status"></p>
-      <div class="sheet-actions">
-        <button class="btn primary wide" id="backup-choose">Set up backup…</button>
-        <button class="btn secondary wide" id="backup-now" hidden>Back up now</button>
-        <button class="btn secondary wide" id="backup-restore">Restore from a backup…</button>
+      <h4 class="list-header">Backup</h4>
+      <div class="list">
+        <p class="list-note" id="backup-status"></p>
+        <button class="list-row action" id="backup-choose">Set up backup…</button>
+        <button class="list-row action" id="backup-now" hidden>Back up now</button>
+        <button class="list-row action" id="backup-restore">Restore from a backup…</button>
       </div>
     </section>
     <section class="settings-section" id="shots-section">
-      <h4>Shared screenshots</h4>
-      <p class="hint left">After saving a sticker from a screenshot you shared to Stix:</p>
-      <div class="segmented wide-seg" role="group" aria-label="Screenshot cleanup">
-        <button data-shot-mode="trash">Move to trash</button>
-        <button data-shot-mode="delete">Delete</button>
-        <button data-shot-mode="keep">Keep</button>
+      <h4 class="list-header">Shared screenshots</h4>
+      <div class="list">
+        <p class="list-note">After you save a sticker from a screenshot you shared to Stix, move the screenshot to the trash (recoverable for 30 days), delete it, or keep it.</p>
+        <div class="list-pad">
+          <div class="segmented fill" role="group" aria-label="Screenshot cleanup">
+            <button data-shot-mode="trash">Trash</button>
+            <button data-shot-mode="delete">Delete</button>
+            <button data-shot-mode="keep">Keep</button>
+          </div>
+        </div>
+        <button class="list-row action" id="shots-grant" hidden>Allow without asking (one time)</button>
       </div>
-      <p class="hint left" id="shots-status"></p>
-      <button class="btn secondary wide" id="shots-grant" hidden>Allow without asking (one time)</button>
+      <p class="list-footer" id="shots-status"></p>
     </section>
     <section class="settings-section">
-      <h4>Stickers from chats</h4>
-      <p class="hint left" id="chats-status"></p>
-      <button class="btn secondary wide" id="chats-reconnect">Connect WhatsApp stickers…</button>
-      <button class="btn text" id="chats-disconnect" hidden>Stop reading WhatsApp's folder</button>
+      <h4 class="list-header">Stickers from chats</h4>
+      <div class="list">
+        <p class="list-note" id="chats-status"></p>
+        <button class="list-row action" id="chats-reconnect">Connect WhatsApp stickers…</button>
+        <button class="list-row action destructive-text" id="chats-disconnect" hidden>Stop reading WhatsApp's folder</button>
+      </div>
     </section>
     <section class="settings-section">
-      <h4>Updates</h4>
-      <p class="hint left" id="version-text"></p>
-      <button class="btn secondary wide" id="update-check">Check for updates</button>
+      <h4 class="list-header">About</h4>
+      <div class="list">
+        <p class="list-note" id="version-text"></p>
+        <button class="list-row action" id="update-check">Check for updates</button>
+        <button class="list-row action" id="help-btn">How to use Stix</button>
+      </div>
     </section>
-    <section class="settings-section">
-      <button class="btn text" id="help-btn">How to use Stix</button>
-    </section>
-    <div class="row"><span class="spacer"></span><button class="btn text" data-close>Close</button></div>
   </dialog>
 
   <!-- One-time screenshot cleanup setup -->
-  <dialog id="shots-dialog" class="sheet">
-    <h3>Clean up screenshots automatically?</h3>
-    <p>Stix can move the screenshot to the trash after you save a sticker from it (recoverable for 30 days). Change this any time in ⚙ Settings.</p>
-    <p class="hint left">To do it without asking every time, Android needs two one-time permissions: <b>photo access</b> (choose <i>Allow all</i>) and <b>Media management</b> (turn the switch on, then go back).</p>
-    <div class="sheet-actions">
-      <button class="btn primary wide" id="shots-setup">Set up (one time)</button>
+  <dialog id="shots-dialog" class="sheet" aria-labelledby="shots-title">
+    <h3 id="shots-title">Clean up screenshots automatically?</h3>
+    <p class="sheet-text">Stix can move the screenshot to the trash after you save a sticker from it. It stays recoverable for 30 days, and you can change this any time in Settings.</p>
+    <p class="footnote">To skip asking every time, Android needs two one-time permissions: <b>photo access</b> (choose <i>Allow all</i>) and <b>Media management</b> (turn the switch on, then go back).</p>
+    <div class="sheet-stack">
+      <button class="btn primary wide" id="shots-setup">Set up once</button>
       <button class="btn secondary wide" id="shots-ask">Ask me each time instead</button>
-      <button class="btn text" id="shots-keep">Keep my screenshots</button>
+      <button class="btn text wide" id="shots-keep">Keep my screenshots</button>
     </div>
   </dialog>
 
   <!-- Add stickers from chats to groups -->
-  <dialog id="chats-add-dialog" class="sheet">
+  <dialog id="chats-add-dialog" class="sheet" aria-labelledby="chats-add-title">
     <h3 id="chats-add-title"></h3>
-    <label class="field" id="chats-still-row"><span>Still</span><select id="chats-still-select"></select></label>
-    <label class="field" id="chats-anim-row"><span>GIF</span><select id="chats-anim-select"></select></label>
-    <p class="hint left">WhatsApp keeps still and GIF stickers in separate packs.</p>
-    <div class="row">
+    <div class="list">
+      <label class="list-row field" id="chats-still-row"><span class="row-label">Still</span><select id="chats-still-select"></select></label>
+      <label class="list-row field" id="chats-anim-row"><span class="row-label">GIF</span><select id="chats-anim-select"></select></label>
+    </div>
+    <p class="list-footer">WhatsApp keeps still and GIF stickers in separate packs.</p>
+    <div class="sheet-buttons">
       <span class="spacer"></span>
       <button class="btn text" data-close>Cancel</button>
       <button class="btn primary" id="chats-add-ok">Add</button>
@@ -260,31 +301,33 @@
   </dialog>
 
   <!-- Link copied in Lens -->
-  <dialog id="clip-dialog" class="sheet small">
-    <h3>Use the copied link?</h3>
-    <p class="hint left" id="clip-link"></p>
-    <div class="sheet-actions">
+  <dialog id="clip-dialog" class="sheet compact" aria-labelledby="clip-title">
+    <h3 id="clip-title">Use the copied link?</h3>
+    <p class="footnote" id="clip-link"></p>
+    <div class="sheet-stack">
       <button class="btn primary wide" id="clip-use">Make GIF sticker</button>
-      <button class="btn text" data-close>Not now</button>
+      <button class="btn text wide" data-close>Not now</button>
     </div>
   </dialog>
 
   <!-- Help -->
-  <dialog id="help-dialog" class="sheet">
-    <h3>How to use</h3>
-    <ol>
-      <li><b>Make a sticker:</b> tap <b>New sticker</b>, or share an image to <i>Stix</i> from any app (Chrome, Instagram, Gallery…). Crop it, erase the background if you like, and save it to a group.</li>
-      <li><b>Found a GIF on Instagram?</b> Screenshot it, share to <i>Stix</i>, tap <b>✨ Find</b> to box it, then <b>🔎 Search on Lens</b>. Open the matching GIPHY/Tenor result and share it to Stix (or copy its link and come back).</li>
-      <li><b>GIF stickers:</b> share a GIF (or a link to one, e.g. from Google Images, Tenor or Giphy) to <i>Stix</i>, or tap 🔗 and paste the link. Crop it and save it to a GIF group. WhatsApp keeps animated and still stickers in separate packs.</li>
-      <li><b>Groups are sticker packs:</b> once a group has at least 3 stickers, tap <b>Add to WhatsApp</b>. The pack then shows up in WhatsApp's sticker panel.</li>
-      <li><b>Changes sync:</b> stickers you add to a pack later appear in WhatsApp automatically (it can take a moment, or reopen the sticker panel).</li>
+  <dialog id="help-dialog" class="sheet tall" aria-labelledby="help-title">
+    <div class="sheet-head">
+      <h3 id="help-title">How to use Stix</h3>
+      <button class="btn text strong" data-close>Done</button>
+    </div>
+    <ol class="steps">
+      <li><b>Make a sticker.</b> Tap <b>New sticker</b>, or share an image to Stix from any app. Crop it, erase the background if you like, and save it to a group.</li>
+      <li><b>Found a GIF on Instagram?</b> Screenshot it, share it to Stix, tap <b>Find</b> to box it, then <b>Search on Lens</b>. Open the matching GIPHY or Tenor result and share it back, or copy its link and return.</li>
+      <li><b>GIF stickers.</b> Share a GIF, or a link to one, to Stix, or paste a link with the link button. WhatsApp keeps animated and still stickers in separate packs.</li>
+      <li><b>Groups are sticker packs.</b> Once a group has 3 stickers, tap <b>Add to WhatsApp</b>. Stickers you add later sync automatically.</li>
+      <li><b>Stickers from chats.</b> Keep stickers friends send you: tap the chat button on the home screen.</li>
     </ol>
-    <p class="hint">A pack can hold 3–30 stickers. Each sticker needs 1–3 emojis.</p>
-    <div class="row"><span class="spacer"></span><button class="btn primary" data-close>Got it</button></div>
+    <p class="footnote">A pack holds 3 to 30 stickers, and each sticker needs 1 to 3 emojis.</p>
   </dialog>
 
   <div id="toast" class="toast" role="status" popover="manual"></div>
-  <div id="busy" class="busy" hidden><div class="spinner"></div><div class="busy-text" id="busy-text"></div></div>
+  <div id="busy" class="busy" hidden><div class="busy-card"><div class="spinner" aria-hidden="true"></div><div class="busy-text" id="busy-text"></div></div></div>
 
   <script type="module" src="js/app.js"></script>
 </body>
